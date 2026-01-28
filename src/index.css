@@ -504,3 +504,48 @@ body {
   white-space: nowrap;
   border-width: 0;
 }
+
+/* Keyboard Navigation Guide - Header Version */
+.keyboard-guide-inline {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+}
+
+.guide-items-horizontal {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.guide-items-horizontal .guide-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide-items-horizontal .guide-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+.guide-items-horizontal .key-tag {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.65rem;
+  font-family: monospace;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+@media (max-width: 1024px) {
+  .keyboard-guide-inline {
+    display: none;
+  }
+}

@@ -66,53 +66,96 @@ export const SeatingMap: React.FC = () => {
     updateVisibleSeats();
   }, [updateVisibleSeats]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!transformRef.current) return;
-    const { zoomIn, zoomOut, setTransform, state } = transformRef.current;
-    if (!state) return;
-    const moveStep = MOVE_STEP_BASE / state.scale;
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (!transformRef.current) return;
+      const { zoomIn, zoomOut, setTransform, state, instance } =
+        transformRef.current;
 
-    switch (e.key) {
-      case "+":
-      case "=":
-        zoomIn(0.2);
-        break;
-      case "-":
-      case "_":
-        zoomOut(0.2);
-        break;
-      case "ArrowLeft":
-        setTransform(
-          state.positionX + moveStep * state.scale,
-          state.positionY,
-          state.scale,
-        );
-        break;
-      case "ArrowRight":
-        setTransform(
-          state.positionX - moveStep * state.scale,
-          state.positionY,
-          state.scale,
-        );
-        break;
-      case "ArrowUp":
-        setTransform(
-          state.positionX,
-          state.positionY + moveStep * state.scale,
-          state.scale,
-        );
-        break;
-      case "ArrowDown":
-        setTransform(
-          state.positionX,
-          state.positionY - moveStep * state.scale,
-          state.scale,
-        );
-        break;
-    }
-  };
+      const activeState = state || instance?.transformState;
+
+      if (!activeState) {
+        console.warn("No active state found for keyboard navigation", {
+          state,
+          instance: !!instance,
+        });
+        return;
+      }
+
+      const moveStep = MOVE_STEP_BASE / activeState.scale;
+
+      switch (e.key) {
+        case "+":
+        case "=":
+          e.preventDefault();
+          zoomIn(0.2);
+          break;
+        case "-":
+        case "_":
+          e.preventDefault();
+          zoomOut(0.2);
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          setTransform(
+            activeState.positionX + moveStep * activeState.scale,
+            activeState.positionY,
+            activeState.scale,
+          );
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          setTransform(
+            activeState.positionX - moveStep * activeState.scale,
+            activeState.positionY,
+            activeState.scale,
+          );
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          setTransform(
+            activeState.positionX,
+            activeState.positionY + moveStep * activeState.scale,
+            activeState.scale,
+          );
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          setTransform(
+            activeState.positionX,
+            activeState.positionY - moveStep * activeState.scale,
+            activeState.scale,
+          );
+          break;
+      }
+    },
+    [transformRef],
+  );
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleKeyDown]);
+
+  const panToSeat = useCallback((seat: Seat) => {
+    if (!transformRef.current) return;
+    const { setTransform, state, instance } = transformRef.current;
+    const activeState = state || instance?.transformState;
+    if (!activeState) return;
+
+    const wrapper = instance?.wrapperComponent;
+    if (!wrapper) return;
+    const rect = wrapper.getBoundingClientRect();
+
+    // Center the seat in the viewport
+    const newX = rect.width / 2 - seat.x * activeState.scale;
+    const newY = rect.height / 2 - seat.y * activeState.scale;
+
+    setTransform(newX, newY, activeState.scale, 300, "easeOut");
+  }, []);
 
   const hoveredSeat = useMemo(() => {
+    // ... rest of the memo and initial checks ...
     const activeId = hoveredSeatId || pinnedSeat?.id;
     if (!activeId || !venue) return null;
     for (const section of venue.sections) {
@@ -129,11 +172,7 @@ export const SeatingMap: React.FC = () => {
   if (!venue) return null;
 
   return (
-    <div
-      className="seating-map-container"
-      onKeyDown={handleKeyDown}
-      tabIndex={0}
-    >
+    <div className="seating-map-container">
       <TransformWrapper
         ref={transformRef}
         initialScale={INITIAL_SCALE}
@@ -153,7 +192,7 @@ export const SeatingMap: React.FC = () => {
               toggleSeat(seat);
               setHoveredSeatId(seat.id);
             }}
-            hoveredSeatId={hoveredSeatId}
+            hoveredSeatId={hoveredSeatId || pinnedSeat?.id || null}
             setHoveredSeatId={setHoveredSeatId}
           />
         </TransformComponent>
@@ -188,6 +227,7 @@ export const SeatingMap: React.FC = () => {
               onClick={() => toggleSeat(seat)}
               onFocus={() => {
                 setPinnedSeat(seat);
+                panToSeat(seat);
               }}
               onBlur={() => setPinnedSeat(null)}
             >
